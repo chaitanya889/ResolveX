@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ResolveX – Track Complaint</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg rx-navbar">
+  <div class="container">
+    <a class="navbar-brand rx-brand" href="/"><i class="bi bi-shield-check me-2"></i>ResolveX</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav ms-auto gap-1">
+        <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-pencil-square me-1"></i>Submit</a></li>
+        <li class="nav-item"><a class="nav-link active" href="/track"><i class="bi bi-search me-1"></i>Track</a></li>
+        <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-bar-chart-line me-1"></i>Analytics</a></li>
+        <li class="nav-item"><a class="nav-link" href="/admin"><i class="bi bi-gear me-1"></i>Admin</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<section class="rx-hero rx-hero-sm">
+  <div class="container text-center">
+    <h1 class="rx-hero-title">Track Your Complaint</h1>
+    <p class="rx-hero-sub">Enter your Complaint ID to see real-time status and updates.</p>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-7">
+
+        <!-- Search box -->
+        <div class="rx-card p-4 mb-4">
+          <div class="input-group rx-search-group">
+            <span class="input-group-text rx-ig"><i class="bi bi-search"></i></span>
+            <input type="text" class="form-control rx-input" id="trackInput"
+              placeholder="e.g. RX-202506-AA1111" />
+            <button class="btn rx-btn-primary" id="trackBtn" onclick="track()">
+              Track
+            </button>
+          </div>
+          <div id="trackError" class="alert alert-danger mt-3 d-none"></div>
+        </div>
+
+        <!-- Result -->
+        <div id="result" class="d-none">
+
+          <!-- Status card -->
+          <div class="rx-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+              <div>
+                <p class="text-muted small mb-0">Complaint ID</p>
+                <h5 class="rx-cid-inline" id="res-cid">—</h5>
+              </div>
+              <div class="text-end">
+                <span id="res-priority" class="badge fs-6 me-1">—</span>
+                <span id="res-status" class="badge fs-6 rx-status-badge">—</span>
+              </div>
+            </div>
+            <h5 id="res-title" class="mb-1">—</h5>
+            <p class="text-muted small mb-3" id="res-meta">—</p>
+            <p id="res-desc" class="mb-0">—</p>
+          </div>
+
+          <!-- Progress tracker -->
+          <div class="rx-card p-4 mb-4">
+            <h6 class="rx-label mb-4"><i class="bi bi-signpost-split me-2"></i>Resolution Progress</h6>
+            <div class="rx-timeline" id="timeline"></div>
+          </div>
+
+          <!-- AI insight -->
+          <div class="rx-card p-4 mb-4 rx-ai-panel">
+            <h6 class="rx-label mb-3"><i class="bi bi-stars me-2 text-warning"></i>AI Analysis</h6>
+            <div class="row g-3">
+              <div class="col-sm-4">
+                <div class="rx-ai-card">
+                  <i class="bi bi-diagram-3 rx-ai-icon"></i>
+                  <p class="rx-ai-label">Routed Department</p>
+                  <strong id="res-ai-cat">—</strong>
+                </div>
+              </div>
+              <div class="col-sm-8">
+                <div class="rx-ai-card h-100">
+                  <i class="bi bi-lightbulb rx-ai-icon"></i>
+                  <p class="rx-ai-label">Suggested Resolution</p>
+                  <small id="res-ai-action" class="text-muted">—</small>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="rx-ai-summary">
+                  <p class="rx-ai-label mb-1">Summary</p>
+                  <p id="res-ai-summary" class="mb-0">—</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="rx-footer text-center py-4 mt-5">
+  <p class="mb-0 text-muted small"><i class="bi bi-shield-check me-1 text-primary"></i>ResolveX &copy; 2025</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const STATUSES = ["Submitted", "Under Review", "In Progress", "Resolved"];
+
+  // Pre-fill from URL param
+  const params = new URLSearchParams(location.search);
+  if(params.get("id")){ document.getElementById("trackInput").value = params.get("id"); track(); }
+
+  document.getElementById("trackInput").addEventListener("keypress", e => { if(e.key==="Enter") track(); });
+
+  async function track(){
+    const cid = document.getElementById("trackInput").value.trim().toUpperCase();
+    const err = document.getElementById("trackError");
+    err.classList.add("d-none");
+    if(!cid){ err.textContent="Please enter a Complaint ID."; err.classList.remove("d-none"); return; }
+
+    const btn = document.getElementById("trackBtn");
+    btn.disabled = true; btn.textContent = "Searching…";
+
+    const res  = await fetch(`/api/track/${cid}`);
+    const data = await res.json();
+    btn.disabled = false; btn.textContent = "Track";
+
+    if(!data.success){ err.textContent = data.error; err.classList.remove("d-none"); document.getElementById("result").classList.add("d-none"); return; }
+
+    const c = data.complaint;
+    document.getElementById("res-cid").textContent   = c.complaint_id;
+    document.getElementById("res-title").textContent = c.title;
+    document.getElementById("res-desc").textContent  = c.description;
+    document.getElementById("res-meta").textContent  =
+      `${c.department} · ${c.category} · Submitted ${new Date(c.created_at).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}`;
+
+    const pb = document.getElementById("res-priority");
+    pb.textContent = c.priority;
+    pb.className = "badge fs-6 me-1 " + (c.priority==="High"?"bg-danger":c.priority==="Medium"?"bg-warning text-dark":"bg-success");
+
+    const sb = document.getElementById("res-status");
+    sb.textContent = c.status;
+    sb.className = "badge fs-6 rx-status-badge " + statusColor(c.status);
+
+    document.getElementById("res-ai-cat").textContent     = c.ai_category  || "—";
+    document.getElementById("res-ai-action").textContent  = c.ai_action    || "—";
+    document.getElementById("res-ai-summary").textContent = c.ai_summary   || "—";
+
+    buildTimeline(c.status, data.history);
+    document.getElementById("result").classList.remove("d-none");
+  }
+
+  function buildTimeline(current, history){
+    const ci = STATUSES.indexOf(current);
+    const tl = document.getElementById("timeline");
+    tl.innerHTML = "";
+    STATUSES.forEach((s, i) => {
+      const done    = i <= ci;
+      const active  = i === ci;
+      const histRow = history.find(h => h.new_status === s);
+      const date    = histRow ? new Date(histRow.changed_at).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
+
+      tl.innerHTML += `
+        <div class="rx-tl-step ${done?"rx-tl-done":""} ${active?"rx-tl-active":""}">
+          <div class="rx-tl-dot"><i class="bi bi-${done?"check-lg":"circle"}"></i></div>
+          <div class="rx-tl-body">
+            <p class="rx-tl-label mb-0">${s}</p>
+            ${date ? `<small class="text-muted">${date}</small>` : ""}
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  function statusColor(s){
+    return s==="Resolved"?"bg-success":s==="In Progress"?"bg-primary":s==="Under Review"?"bg-info text-dark":"bg-secondary";
+  }
+</script>
+</body>
+</html>

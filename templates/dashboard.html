@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ResolveX – Analytics</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg rx-navbar">
+  <div class="container">
+    <a class="navbar-brand rx-brand" href="/"><i class="bi bi-shield-check me-2"></i>ResolveX</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav ms-auto gap-1">
+        <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-pencil-square me-1"></i>Submit</a></li>
+        <li class="nav-item"><a class="nav-link" href="/track"><i class="bi bi-search me-1"></i>Track</a></li>
+        <li class="nav-item"><a class="nav-link active" href="/dashboard"><i class="bi bi-bar-chart-line me-1"></i>Analytics</a></li>
+        <li class="nav-item"><a class="nav-link" href="/admin"><i class="bi bi-gear me-1"></i>Admin</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<section class="rx-hero rx-hero-sm">
+  <div class="container text-center">
+    <h1 class="rx-hero-title">Analytics Dashboard</h1>
+    <p class="rx-hero-sub">Live insights into grievance data, priorities, and resolution rates.</p>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+
+    <!-- KPI cards -->
+    <div class="row g-3 mb-5">
+      <div class="col-6 col-md-3">
+        <div class="rx-kpi-card rx-kpi-blue">
+          <i class="bi bi-inbox rx-kpi-icon"></i>
+          <p class="rx-kpi-label">Total</p>
+          <p class="rx-kpi-val" id="kpi-total">—</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="rx-kpi-card rx-kpi-green">
+          <i class="bi bi-check-circle rx-kpi-icon"></i>
+          <p class="rx-kpi-label">Resolved</p>
+          <p class="rx-kpi-val" id="kpi-resolved">—</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="rx-kpi-card rx-kpi-yellow">
+          <i class="bi bi-hourglass-split rx-kpi-icon"></i>
+          <p class="rx-kpi-label">Pending</p>
+          <p class="rx-kpi-val" id="kpi-pending">—</p>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="rx-kpi-card rx-kpi-red">
+          <i class="bi bi-exclamation-triangle rx-kpi-icon"></i>
+          <p class="rx-kpi-label">High Priority</p>
+          <p class="rx-kpi-val" id="kpi-high">—</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts row 1 -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-5">
+        <div class="rx-card p-4 h-100">
+          <h6 class="rx-label mb-3"><i class="bi bi-pie-chart me-2"></i>Status Distribution</h6>
+          <canvas id="statusChart" height="260"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="rx-card p-4 h-100">
+          <h6 class="rx-label mb-3"><i class="bi bi-bar-chart me-2"></i>Complaints by Category</h6>
+          <canvas id="catChart" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts row 2 -->
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="rx-card p-4 h-100">
+          <h6 class="rx-label mb-3"><i class="bi bi-speedometer2 me-2"></i>Priority Breakdown</h6>
+          <canvas id="priChart" height="260"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="rx-card p-4 h-100">
+          <h6 class="rx-label mb-3"><i class="bi bi-building me-2"></i>Top Departments</h6>
+          <canvas id="deptChart" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<footer class="rx-footer text-center py-4 mt-5">
+  <p class="mb-0 text-muted small"><i class="bi bi-shield-check me-1 text-primary"></i>ResolveX &copy; 2025</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script>
+  const PALETTE = ["#7c3aed","#16a34a","#f59e0b","#ef4444","#ec4899","#06b6d4","#f97316","#14b8a6"];
+
+  Chart.defaults.font.family = "'Inter', sans-serif";
+  Chart.defaults.color = "#6b6478";
+
+  fetch("/api/analytics").then(r => r.json()).then(d => {
+    document.getElementById("kpi-total").textContent    = d.total;
+    document.getElementById("kpi-resolved").textContent = d.resolved;
+    document.getElementById("kpi-pending").textContent  = d.pending;
+    document.getElementById("kpi-high").textContent     = d.high;
+
+    // Status pie
+    const sLabels = d.by_status.map(x=>x.status);
+    const sVals   = d.by_status.map(x=>x.cnt);
+    new Chart(document.getElementById("statusChart"),{
+      type:"doughnut",
+      data:{ labels:sLabels, datasets:[{ data:sVals, backgroundColor:PALETTE, borderWidth:0, hoverOffset:8 }] },
+      options:{ plugins:{ legend:{ position:"bottom" } }, cutout:"65%" }
+    });
+
+    // Category bar
+    const cLabels = d.by_category.map(x=>x.category);
+    const cVals   = d.by_category.map(x=>x.cnt);
+    new Chart(document.getElementById("catChart"),{
+      type:"bar",
+      data:{ labels:cLabels, datasets:[{ label:"Complaints", data:cVals,
+        backgroundColor:PALETTE, borderRadius:6, borderSkipped:false }] },
+      options:{ plugins:{ legend:{ display:false } }, scales:{
+        y:{ grid:{ color:"#ece9f9" }, ticks:{color:"#6b6478"} },
+        x:{ grid:{ display:false }, ticks:{color:"#6b6478"} }
+      }}
+    });
+
+    // Priority pie
+    const pColors = { High:"#ef4444", Medium:"#f59e0b", Low:"#16a34a" };
+    new Chart(document.getElementById("priChart"),{
+      type:"pie",
+      data:{ labels:d.by_priority.map(x=>x.priority),
+        datasets:[{ data:d.by_priority.map(x=>x.cnt),
+          backgroundColor:d.by_priority.map(x=>pColors[x.priority]||"#6b6478"),
+          borderWidth:0, hoverOffset:8 }] },
+      options:{ plugins:{ legend:{ position:"bottom" } } }
+    });
+
+    // Dept horizontal bar
+    new Chart(document.getElementById("deptChart"),{
+      type:"bar",
+      data:{ labels:d.by_dept.map(x=>x.department),
+        datasets:[{ label:"Complaints", data:d.by_dept.map(x=>x.cnt),
+          backgroundColor:"#7c3aed", borderRadius:4 }] },
+      options:{ indexAxis:"y", plugins:{ legend:{ display:false } }, scales:{
+        x:{ grid:{ color:"#ece9f9" }, ticks:{color:"#6b6478"} },
+        y:{ grid:{ display:false }, ticks:{color:"#6b6478"} }
+      }}
+    });
+  });
+</script>
+</body>
+</html>

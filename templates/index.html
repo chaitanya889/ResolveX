@@ -38,8 +38,8 @@
       <div class="rx-stat"><span id="stat-total">—</span><label>Submitted</label></div>
       <div class="rx-stat"><span id="stat-resolved">—</span><label>Resolved</label></div>
       <div class="rx-stat"><span id="stat-pending">—</span><label>Pending</label></div>
-    </div>
-  </div> -->
+    </div> -->
+  </div>
 </section>
 
 <!-- ── Form ── -->
@@ -53,20 +53,6 @@
 
           <form id="complaintForm" novalidate>
             <div class="row g-3">
-              <div class="col-md-6">
-                <label class="form-label rx-label">Full Name</label>
-                <div class="input-group">
-                  <span class="input-group-text rx-ig"><i class="bi bi-person"></i></span>
-                  <input type="text" class="form-control rx-input" id="name" required />
-                </div>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label rx-label">Email Address</label>
-                <div class="input-group">
-                  <span class="input-group-text rx-ig"><i class="bi bi-envelope"></i></span>
-                  <input type="email" class="form-control rx-input" id="email" required />
-                </div>
-              </div>
               <div class="col-md-6">
                 <label class="form-label rx-label">Department</label>
                 <div class="input-group">
@@ -223,8 +209,6 @@
     err.classList.add("d-none");
 
     const payload = {
-      name:        document.getElementById("name").value.trim(),
-      email:       document.getElementById("email").value.trim(),
       department:  document.getElementById("department").value,
       category:    document.getElementById("category").value,
       title:       document.getElementById("title").value.trim(),
