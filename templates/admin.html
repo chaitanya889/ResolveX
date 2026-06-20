@@ -87,7 +87,7 @@
       <table class="table rx-table mb-0">
         <thead>
           <tr>
-            <th>ID</th><th>Name</th><th>Department</th><th>Category</th>
+            <th>ID</th><th>Department</th><th>Category</th>
             <th>Title</th><th>Priority</th><th>Status</th><th>Date</th><th>Actions</th>
           </tr>
         </thead>
@@ -199,23 +199,67 @@
     }
 
     tbody.innerHTML = data.complaints.map(c => `
-      <tr class="rx-tr">
-        <td><code class="rx-code">${c.complaint_id}</code></td>
-        <td>${c.name}</td>
-        <td>${c.department}</td>
-        <td>${c.category}</td>
-        <td class="rx-truncate" title="${c.title}">${c.title}</td>
-        <td><span class="badge ${priColor(c.priority)}">${c.priority}</span></td>
-        <td><span class="badge ${statusColor(c.status)}">${c.status}</span></td>
-        <td>${new Date(c.created_at).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</td>
-        <td>
-          <button class="btn btn-sm rx-btn-sm" onclick='openDetail(${JSON.stringify(c)})'>
+<tr class="rx-tr">
+    <td>
+        <code class="rx-code">${c.complaint_id}</code>
+    </td>
+
+    <td>${c.department}</td>
+
+    <td>${c.category}</td>
+
+    <td class="rx-truncate" title="${c.title}">
+        ${c.title}
+    </td>
+
+    <td>
+        <span class="badge ${priColor(c.priority)}">
+            ${c.priority}
+        </span>
+    </td>
+
+    <td>
+        <span class="badge ${statusColor(c.status)}">
+            ${c.status}
+        </span>
+    </td>
+
+    <td>
+        ${new Date(c.created_at).toLocaleDateString(
+            "en-IN",
+            {
+                day: "2-digit",
+                month: "short",
+                year: "numeric"
+            }
+        )}
+    </td>
+
+    <td>
+        <button
+            class="btn btn-sm rx-btn-sm"
+            onclick="openDetailById('${c.complaint_id}')">
             <i class="bi bi-pencil"></i>
-          </button>
-        </td>
-      </tr>
-    `).join("");
+        </button>
+    </td>
+
+</tr>
+`).join("");
   }
+
+  async function openDetailById(id){
+
+    const data = await fetch("/api/complaints")
+        .then(r => r.json());
+
+    const complaint = data.complaints.find(
+        c => c.complaint_id === id
+    );
+
+    if(complaint){
+        openDetail(complaint);
+    }
+}
 
   function openDetail(c){
     currentCID = c.complaint_id;
