@@ -71,3 +71,4 @@ status_history (
 | GET | `/api/complaints` | List all (with filters) |
 | POST | `/api/update_status` | Update complaint status |
 | GET | `/api/analytics` | Aggregated analytics data |
+# ResolveX
